@@ -26,6 +26,7 @@
   background: var(--card);
   color: var(--text);
 }
+a.icon-button { display: inline-flex; align-items: center; text-decoration: none; }
 .icon-button:hover { background: var(--accent); color: var(--on-accent); }
 
 /* 목록 — 칸 수가 폭에 따라 저절로 바뀌는 일이라 Grid */
@@ -50,6 +51,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }
+.section-lead { margin-bottom: var(--space-m); color: var(--text-soft); }
 .section-note { margin-top: var(--space-m); color: var(--text-soft); }
 
 /* 상세 */
@@ -81,7 +83,8 @@
 .form-layout { display: grid; gap: var(--space-l); }
 .form-layout > * { min-width: 0; align-self: start; }
 .form-layout h2 { margin-bottom: var(--space-m); font-size: 1.2rem; }
-.route-form { display: grid; }
+.form { display: grid; }
+.form-narrow { max-width: 28rem; }
 .field label { font-weight: 700; }
 .field-hint { color: var(--text-soft); }
 .field input, .field textarea, .filters input, .filters select {
@@ -96,8 +99,8 @@
 }
 .field [aria-invalid="true"] { border-color: var(--error); }
 .field-error { min-height: 1.7em; margin-bottom: var(--space-s); color: var(--error); }
-.route-form > .button { justify-self: start; }
-.route-form > .status { margin-bottom: var(--space-m); }
+.form > .button { justify-self: start; }
+.form > .status { margin-bottom: var(--space-m); }
 .filters { display: grid; gap: var(--space-m); margin-bottom: var(--space-l); }
 
 /* 지우기 확인 */

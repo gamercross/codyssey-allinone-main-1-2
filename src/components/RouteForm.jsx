@@ -1,5 +1,4 @@
-import { useRef, useState } from 'react';
-import { toAppError } from '../lib/errors.js';
+import { useForm } from '../hooks/useForm.js';
 import { LIMITS, validateRoute } from '../lib/routeForm.js';
 import Button from './Button.jsx';
 import Field from './Field.jsx';
@@ -8,51 +7,15 @@ import StatusMessage from './StatusMessage.jsx';
 
 // 새로 쓰기와 고치기가 같이 쓴다. 다른 것은 처음 값과, 냈을 때 할 일(onSubmit)뿐이다.
 export default function RouteForm({ initialValues, submitLabel, onSubmit }) {
-  const formRef = useRef(null);
-  const [values, setValues] = useState(initialValues);
-  const [touched, setTouched] = useState({});
-  const [isSending, setIsSending] = useState(false);
-  const [sendError, setSendError] = useState(null);
-
-  // 오류는 상태로 두지 않고 값에서 그때그때 셈한다. 둘이 어긋날 일이 없다.
-  const errors = validateRoute(values);
-
-  const handleChange = ({ target }) => setValues({ ...values, [target.name]: target.value });
-  const handleBlur = ({ target }) => setTouched({ ...touched, [target.name]: true });
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    if (isSending) return;
-
-    const firstWrong = Object.keys(errors)[0];
-    if (firstWrong) {
-      setTouched({ title: true, job: true, dailyHours: true, targetLevel: true, plan: true });
-      formRef.current.elements[firstWrong].focus();
-      return;
-    }
-
-    setIsSending(true);
-    setSendError(null);
-    try {
-      await onSubmit(values);
-    } catch (error) {
-      setSendError(toAppError(error));
-      setIsSending(false);
-    }
-  };
-
-  const fieldProps = (name) => ({
-    name,
-    value: values[name],
-    error: touched[name] && errors[name],
-    onChange: handleChange,
-    onBlur: handleBlur,
-    required: true,
+  const { values, isSending, sendError, fieldProps, formProps } = useForm({
+    initialValues,
+    validate: validateRoute,
+    onSubmit,
   });
 
   return (
     <div className="form-layout">
-      <form className="route-form" ref={formRef} onSubmit={handleSubmit} noValidate>
+      <form className="form" {...formProps}>
         <Field label="제목" {...fieldProps('title')} />
         <Field label="직업" {...fieldProps('job')} />
         <Field

@@ -1,13 +1,13 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFakeSupabase, ME, sampleRoute } from './fakeSupabase.js';
+import { createFakeSupabase, ME, OTHER, PASSWORD, sampleRoute } from './fakeSupabase.js';
 
 let server;
 let user;
 
-// 앱을 시험마다 새로 불러온다. 앞 시험의 익명 번호가 supabase-js 안에 남지 않게 한다.
+// 앱을 시험마다 새로 불러온다. 앞 시험의 로그인이 supabase-js 안에 남지 않게 한다.
 async function open(path, rows = []) {
   server = createFakeSupabase(rows);
   vi.stubGlobal('fetch', server.fetch);
@@ -19,9 +19,26 @@ async function open(path, rows = []) {
   );
 }
 
-async function signIn() {
-  const { supabase } = await import('../src/lib/supabase.js');
-  await supabase.auth.signInAnonymously();
+// 이미 로그인한 채로 연다.
+async function openSignedIn(path, rows) {
+  await open('/', rows);
+  const { signIn, signOut } = await import('../src/lib/authApi.js');
+  await act(() => signIn({ email: 'me@example.com', password: PASSWORD }));
+  await screen.findByRole('button', { name: '로그아웃' });
+  cleanup();
+  const { default: App } = await import('../src/App.jsx');
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  );
+  await screen.findByRole('button', { name: '로그아웃' });
+  return { signOut: () => act(signOut) };
+}
+
+async function fillAccount(email, password) {
+  await user.type(await screen.findByLabelText('이메일'), email);
+  await user.type(screen.getByLabelText('비밀번호'), password);
 }
 
 async function fillForm({ title, job, hours, level, plan }) {
@@ -48,8 +65,8 @@ describe('길', () => {
     ['/', /어떻게 키울까요/],
     ['/routes', '루트 목록'],
     ['/routes/1', '주말 몰아 하기'],
-    ['/routes/new', '새로 쓰기'],
-    ['/routes/1/edit', '고치기'],
+    ['/login', '로그인'],
+    ['/signup', '가입하기'],
     ['/nowhere', '없는 주소'],
   ])('%s가 열린다', async (path, name) => {
     await open(path, [sampleRoute()]);
@@ -58,7 +75,7 @@ describe('길', () => {
   });
 
   it('메뉴로 첫 화면 → 목록 → 새로 쓰기를 오간다', async () => {
-    await open('/');
+    await openSignedIn('/');
     await user.click(screen.getByRole('link', { name: '루트 목록' }));
     await heading('루트 목록');
     const menu = screen.getByRole('navigation', { name: '주 메뉴' });
@@ -69,7 +86,7 @@ describe('길', () => {
 
 describe('한 바퀴', () => {
   it('새로 쓰기 → 상세 → 고치기 → 목록 → 지우기', async () => {
-    await open('/routes/new');
+    await openSignedIn('/routes/new');
     await fillForm(NEW);
     await user.click(button('저장'));
 
@@ -97,7 +114,7 @@ describe('한 바퀴', () => {
   });
 
   it('루트는 브라우저 저장소에 남지 않는다', async () => {
-    await open('/routes/new');
+    await openSignedIn('/routes/new');
     await fillForm(NEW);
     await user.click(button('저장'));
     await heading('방학 루트');
@@ -148,7 +165,7 @@ describe('값이 바뀌면 화면이 바뀐다', () => {
   });
 
   it('치는 중 → 미리보기', async () => {
-    await open('/routes/new');
+    await openSignedIn('/routes/new');
     await user.type(await screen.findByLabelText('제목'), '새벽 루트');
     const preview = screen.getByRole('region', { name: '미리보기' });
     expect(within(preview).getByRole('heading', { name: '새벽 루트' })).toBeTruthy();
@@ -157,18 +174,18 @@ describe('값이 바뀌면 화면이 바뀐다', () => {
 
 describe('폼', () => {
   it('빈칸이면 보내지 않고, 칸마다 까닭을 말하고, 첫 칸으로 옮긴다', async () => {
-    await open('/routes/new');
+    await openSignedIn('/routes/new');
     await user.click(button('저장'));
     const title = screen.getByLabelText('제목');
     expect(title.getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(title);
     expect(screen.getByText('제목을 적어 주세요.')).toBeTruthy();
     expect(screen.getByText('할 일을 적어 주세요.')).toBeTruthy();
-    expect(server.db.requests).toEqual([]);
+    expect(server.db.rows).toEqual([]);
   });
 
   it('보내는 동안 단추가 잠긴다', async () => {
-    await open('/routes/new');
+    await openSignedIn('/routes/new');
     await fillForm(NEW);
     const release = server.hold();
     await user.click(button('저장'));
@@ -179,7 +196,7 @@ describe('폼', () => {
   });
 
   it('실패하면 알리고, 친 글은 남고, 다시 낼 수 있다', async () => {
-    await open('/routes/new');
+    await openSignedIn('/routes/new');
     await fillForm(NEW);
     server.failNext();
     await user.click(button('저장'));
@@ -190,21 +207,104 @@ describe('폼', () => {
   });
 });
 
+describe('로그인', () => {
+  it('새로 쓰기를 누르면 로그인으로 가고, 로그인하면 새로 쓰기로 돌아온다', async () => {
+    await open('/');
+    await user.click(screen.getByRole('link', { name: '루트 보기' }));
+    await user.click(await screen.findByRole('link', { name: '첫 루트 쓰기' }));
+    await heading('로그인');
+    await fillAccount('me@example.com', PASSWORD);
+    await user.click(button('로그인'));
+    await heading('새로 쓰기');
+    expect(button('로그아웃')).toBeTruthy();
+    expect(screen.getByText('me@example.com')).toBeTruthy();
+  });
+
+  it('틀린 비밀번호와 없는 이메일은 같은 글을 본다', async () => {
+    const texts = [];
+    for (const email of ['me@example.com', 'nobody@example.com']) {
+      await open('/login');
+      await fillAccount(email, 'wrong-password');
+      await user.click(button('로그인'));
+      texts.push((await screen.findByRole('alert')).textContent);
+      expect(button('로그인').disabled).toBe(false);
+      cleanup();
+    }
+    expect(texts[0]).toContain('이메일이나 비밀번호가 맞지 않아요');
+    expect(texts[1]).toBe(texts[0]);
+  });
+
+  it('메일 확인 전이면 그렇게 말한다', async () => {
+    await open('/login');
+    await fillAccount('waiting@example.com', PASSWORD);
+    await user.click(button('로그인'));
+    expect((await screen.findByRole('alert')).textContent).toContain('메일 확인이 끝나지 않았어요');
+  });
+
+  it('로그아웃하면 목록으로 가고 다시 막힌다', async () => {
+    await openSignedIn('/routes/new');
+    await user.click(button('로그아웃'));
+    await heading('루트 목록');
+    await screen.findByRole('link', { name: '로그인' });
+    const menu = screen.getByRole('navigation', { name: '주 메뉴' });
+    await user.click(within(menu).getByRole('link', { name: '새로 쓰기' }));
+    await heading('로그인');
+  });
+
+  it('쓰는 도중에 로그인이 풀려도 쓰던 글이 남는다', async () => {
+    const { signOut } = await openSignedIn('/routes/1/edit', [sampleRoute({ owner: ME })]);
+    const title = await screen.findByLabelText('제목');
+    await user.clear(title);
+    await user.type(title, '쓰던 글');
+    await signOut();
+    expect((await screen.findByRole('alert')).textContent).toContain('로그인이 풀렸어요');
+    expect(screen.getByLabelText('제목').value).toBe('쓰던 글');
+    await user.click(button('고친 것 저장'));
+    expect(await screen.findByText('저장하지 못했어요')).toBeTruthy();
+    expect(server.db.rows[0].title).toBe('주말 몰아 하기');
+  });
+});
+
+describe('가입', () => {
+  it.each(['new@example.com', 'me@example.com'])('%s: 처음이든 이미 있든 같은 글을 본다', async (email) => {
+    await open('/signup');
+    await fillAccount(email, 'long-enough');
+    await user.click(button('가입하기'));
+    expect(await screen.findByText('메일을 확인해 주세요')).toBeTruthy();
+    expect(screen.getByRole('link', { name: '로그인으로' })).toBeTruthy();
+  });
+
+  it.each([
+    ['email_address_not_authorized', 400, '가입을 끝낼 수 없어요'],
+    ['over_email_send_rate_limit', 429, '메일을 너무 자주 보냈어요'],
+    ['weak_password', 422, '비밀번호가 너무 쉬워요'],
+  ])('%s면 까닭을 말한다', async (code, status, text) => {
+    await open('/signup');
+    await fillAccount('new@example.com', 'long-enough');
+    server.failNext({ status, body: { code, message: code } });
+    await user.click(button('가입하기'));
+    expect((await screen.findByRole('alert')).textContent).toContain(text);
+  });
+});
+
 describe('남의 루트', () => {
-  it('단추가 보이지 않고, 고치기 주소로 가도 폼이 없다', async () => {
+  it('로그인하지 않아도 읽고, 고치기 · 지우기는 없다', async () => {
     await open('/routes/1', [sampleRoute()]);
     await heading('주말 몰아 하기');
-    expect(await screen.findByText(/쓴 브라우저에서만/)).toBeTruthy();
+    expect(await screen.findByText(/쓴 사람만/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: '지우기' })).toBeNull();
   });
 
+  it('로그인해도 남의 것이면 고치기 주소에 폼이 없다', async () => {
+    await openSignedIn('/routes/1/edit', [sampleRoute({ owner: OTHER })]);
+    expect(await screen.findByText('고칠 수 없는 루트예요')).toBeTruthy();
+    expect(screen.queryByLabelText('제목')).toBeNull();
+  });
+
   it('서버가 0줄을 주면 지웠다고 하지 않는다', async () => {
-    await open('/routes/1', [sampleRoute({ owner: ME })]);
-    await signIn();
-    await user.click(screen.getByRole('link', { name: '루트 목록' }));
-    await user.click(await screen.findByRole('link', { name: '주말 몰아 하기' }));
+    await openSignedIn('/routes/1', [sampleRoute({ owner: ME })]);
     await user.click(await screen.findByRole('button', { name: '지우기' }));
-    server.db.rows[0].owner = 'someone-else';
+    server.db.rows[0].owner = OTHER;
     await user.click(button('네, 지울게요'));
     expect((await screen.findByRole('alert')).textContent).toContain('지우지 못했어요');
     expect(server.db.rows).toHaveLength(1);

@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import Button from '../components/Button.jsx';
 import DataView from '../components/DataView.jsx';
 import DeleteButton from '../components/DeleteButton.jsx';
@@ -6,6 +6,7 @@ import PageSection from '../components/PageSection.jsx';
 import RouteFacts from '../components/RouteFacts.jsx';
 import { useNotice } from '../hooks/useNotice.jsx';
 import { useRoute } from '../hooks/useRoute.js';
+import { useUser } from '../hooks/useUser.jsx';
 import { deleteRoute } from '../lib/routesApi.js';
 
 export default function RouteDetailPage() {
@@ -13,6 +14,7 @@ export default function RouteDetailPage() {
   const load = useRoute(id);
   const navigate = useNavigate();
   const { showNotice } = useNotice();
+  const { user } = useUser();
 
   const handleDelete = async () => {
     await deleteRoute(id);
@@ -33,7 +35,7 @@ export default function RouteDetailPage() {
         {(route) => (
           <>
             <RouteFacts route={route} />
-            {route.isMine ? (
+            {route.owner === user?.id ? (
               <div className="button-row">
                 <Button to={`/routes/${id}/edit`}>고치기</Button>
                 <DeleteButton
@@ -42,7 +44,19 @@ export default function RouteDetailPage() {
                 />
               </div>
             ) : (
-              <p className="section-note">이 루트를 쓴 브라우저에서만 고치거나 지울 수 있어요.</p>
+              <p className="section-note">
+                이 루트를 쓴 사람만 고치거나 지울 수 있어요.
+                {!user && (
+                  <>
+                    {' '}
+                    내가 쓴 루트라면{' '}
+                    <Link to="/login" state={{ from: `/routes/${id}` }}>
+                      로그인
+                    </Link>
+                    해 주세요.
+                  </>
+                )}
+              </p>
             )}
           </>
         )}

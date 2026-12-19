@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { validateLogin, validateSignUp } from '../src/lib/accountForm.js';
 import { toAppError } from '../src/lib/errors.js';
 import { filterRoutes, jobsOf, NO_FILTER } from '../src/lib/filterRoutes.js';
 import { EMPTY_VALUES, validateRoute } from '../src/lib/routeForm.js';
@@ -29,6 +30,19 @@ describe('폼 규칙', () => {
   });
 });
 
+describe('로그인 · 가입 규칙', () => {
+  it.each(['', '  ', 'name', 'name@', 'name@example', 'a b@example.com'])('이메일 「%s」는 막는다', (email) => {
+    expect(Object.keys(validateLogin({ email, password: 'x' }))).toEqual(['email']);
+  });
+
+  it('비밀번호 길이는 가입할 때만 본다', () => {
+    const short = { email: 'name@example.com', password: '1234567' };
+    expect(validateLogin(short)).toEqual({});
+    expect(Object.keys(validateSignUp(short))).toEqual(['password']);
+    expect(validateSignUp({ ...short, password: '12345678' })).toEqual({});
+  });
+});
+
 describe('거르기', () => {
   const routes = [
     { title: '주말 몰아 하기', job: '아델', plan: '사냥' },
@@ -55,7 +69,8 @@ describe('거르기', () => {
 describe('오류 바꾸기', () => {
   it.each([
     ['23514', 'invalid'],
-    ['42501', 'denied'],
+    ['42501', 'signed-out'],
+    ['invalid_credentials', 'wrong-login'],
     ['PGRST205', 'setup'],
     ['처음 보는 것', 'unknown'],
   ])('%s → %s', (code, kind) => {
