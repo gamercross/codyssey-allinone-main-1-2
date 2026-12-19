@@ -1,11 +1,21 @@
 import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useTheme } from '../hooks/useTheme.js';
+import { useUser } from '../hooks/useUser.jsx';
+import { signOut } from '../lib/authApi.js';
 
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
+  const { isReady, user } = useUser();
+  const navigate = useNavigate();
   const closeMenu = () => setIsMenuOpen(false);
+
+  const handleSignOut = () => {
+    closeMenu();
+    navigate('/routes');
+    signOut();
+  };
 
   return (
     <header className="site-header">
@@ -13,6 +23,16 @@ export default function Header() {
         <NavLink className="logo" to="/" end onClick={closeMenu}>
           내 루트 노트
         </NavLink>
+        {isReady &&
+          (user ? (
+            <button className="icon-button account-button" type="button" onClick={handleSignOut}>
+              로그아웃
+            </button>
+          ) : (
+            <Link className="icon-button account-button" to="/login" onClick={closeMenu}>
+              로그인
+            </Link>
+          ))}
         <button className="icon-button theme-button" type="button" onClick={toggleTheme}>
           {theme === 'dark' ? '밝게' : '어둡게'}
         </button>
@@ -40,6 +60,7 @@ export default function Header() {
           <li>
             <NavLink to="/routes/new">새로 쓰기</NavLink>
           </li>
+          {user && <li className="account-email">{user.email}</li>}
         </ul>
       </nav>
     </header>

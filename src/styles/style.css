@@ -87,6 +87,15 @@ ul { padding: 0; list-style: none; }
   text-decoration: none;
 }
 .menu a:hover { color: var(--accent); text-decoration: underline; }
+/* 긴 이메일은 머리를 밀지 않게 줄인다 */
+.account-email {
+  max-width: 100%;
+  overflow: hidden;
+  padding: var(--space-s);
+  color: var(--text-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .menu a.active { color: var(--accent); font-weight: 700; }
 
 /* 연결 전 알림 줄 */
@@ -104,6 +113,7 @@ ul { padding: 0; list-style: none; }
   padding: var(--space-xl) var(--space-m);
 }
 .section { padding-block: var(--space-l) var(--space-xl); }
+.section-slim { padding-bottom: 0; }
 .hero h1 { font-size: 2.4rem; line-height: 1.25; }
 .hero p { margin-top: var(--space-m); color: var(--text-soft); font-size: 1.1rem; }
 .section-head {
@@ -120,7 +130,8 @@ ul { padding: 0; list-style: none; }
 @media (min-width: 768px) {
   .menu-button { display: none; }
   .menu { display: flex; gap: var(--space-s); width: auto; }
-  .theme-button { order: 1; }
+  .theme-button, .account-button { order: 1; }
+  .account-email { max-width: 14rem; }
   .hero h1 { font-size: 3.5rem; }
 }
 
