@@ -50,7 +50,7 @@ create policy "로그인한 사람이 자기 이름으로만 쓴다" on public.r
   for insert to authenticated
   with check (
     owner = (select auth.uid())
-    and (select (auth.jwt() ->> 'is_anonymous')::boolean) is false
+    and ((select auth.jwt()) ->> 'is_anonymous')::boolean is false
   );
 
 create policy "쓴 사람만 고친다" on public.routes
