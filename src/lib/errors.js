@@ -10,9 +10,6 @@ const TEXT = {
 };
 
 const KIND_BY_CODE = {
-  PGRST116: 'not-found', // 한 줄을 달라고 했는데 0줄
-  '22P02': 'not-found', // 주소의 번호가 숫자가 아님
-  '22003': 'not-found', // 주소의 번호가 너무 큼
   42501: 'denied', // 접근 규칙이 막음
   23514: 'invalid', // 표의 check에 걸림
   '42P01': 'setup', // 표가 없음

@@ -125,10 +125,12 @@ describe('네 상태', () => {
     expect(await screen.findByRole('link', { name: '주말 몰아 하기' })).toBeTruthy();
   });
 
-  it.each(['/routes/99', '/routes/abc'])('%s처럼 없는 루트는 목록으로 보낸다', async (path) => {
+  it.each(['/routes/99', '/routes/abc', `/routes/${'9'.repeat(30)}`])('%s처럼 없는 루트는 목록으로 보낸다', async (path) => {
     await open(path, [sampleRoute()]);
     expect((await screen.findByRole('alert')).textContent).toContain('루트를 찾지 못했어요');
     expect(screen.getByRole('link', { name: '루트 목록으로' })).toBeTruthy();
+    // 없는 루트는 서버 오류가 아니다. 오류 답(4xx)을 받으면 브라우저 콘솔이 빨개진다.
+    expect(server.db.statuses.every((status) => status < 400)).toBe(true);
   });
 });
 

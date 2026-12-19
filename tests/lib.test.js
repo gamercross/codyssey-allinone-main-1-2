@@ -54,7 +54,7 @@ describe('거르기', () => {
 
 describe('오류 바꾸기', () => {
   it.each([
-    ['PGRST116', 'not-found'],
+    ['23514', 'invalid'],
     ['42501', 'denied'],
     ['PGRST205', 'setup'],
     ['처음 보는 것', 'unknown'],

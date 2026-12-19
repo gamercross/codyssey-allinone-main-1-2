@@ -23,7 +23,7 @@ const noRow = () =>
   json({ code: 'PGRST116', message: 'Cannot coerce the result to a single JSON object' }, 406);
 
 export function createFakeSupabase(rows = []) {
-  const db = { rows: [...rows], requests: [], nextFailure: null, gate: null };
+  const db = { rows: [...rows], requests: [], statuses: [], nextFailure: null, gate: null };
   let nextId = Math.max(0, ...rows.map((row) => row.id)) + 1;
 
   function session() {
@@ -91,6 +91,7 @@ export function createFakeSupabase(rows = []) {
       return new Response(JSON.stringify(failure.body), { status: failure.status });
     }
     const { status, body } = answer(request);
+    db.statuses.push(status);
     return new Response(JSON.stringify(body), {
       status,
       headers: { 'content-type': 'application/json' },

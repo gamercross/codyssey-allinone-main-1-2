@@ -60,10 +60,15 @@ export async function listRoutes() {
   return (await send(query)).map(fromRow);
 }
 
+// 없는 루트는 흔한 일이다. single()은 0줄을 서버 오류(406)로 만들어서, 0줄이면 null을 주는 maybeSingle()을 쓴다.
 export async function getRoute(id) {
   const client = connection();
-  const query = client.from(TABLE).select(COLUMNS).eq('id', id).retry(false).single();
-  const route = fromRow(await send(query));
+  // 주소의 번호는 사람이 고칠 수 있다. 번호가 아니면 서버에 묻지 않는다.
+  if (!/^\d+$/.test(id) || !Number.isSafeInteger(Number(id))) throw new AppError('not-found');
+  const query = client.from(TABLE).select(COLUMNS).eq('id', id).retry(false).maybeSingle();
+  const row = await send(query);
+  if (!row) throw new AppError('not-found');
+  const route = fromRow(row);
   const userId = await getUserId(client);
   return { ...route, isMine: route.owner === userId };
 }
