@@ -1,0 +1,8 @@
+# 주소와 키는 저장소에 넣지 않는다
+.env
+.env.*
+!.env.example
+
+node_modules/
+dist/
+.DS_Store
