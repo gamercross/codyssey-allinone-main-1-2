@@ -1,0 +1,136 @@
+/* 변수 · 바탕 · 머리 · 큰 자리. 1-1 포트폴리오의 css/style.css에서 가져왔다. 좁은 화면이 기본이다. */
+:root {
+  --bg: #e9eff8;
+  --card: #f5f8fd;
+  --text: #16233f;
+  --text-soft: #465575;
+  --accent: #2f5597;
+  --on-accent: #f5f8fd;
+  --error: #a3293d;
+  --shadow: 0 6px 20px rgb(22 35 63 / 12%);
+
+  --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+
+  --space-s: 0.5rem;
+  --space-m: 1rem;
+  --space-l: 2rem;
+  --space-xl: 5rem;
+  --header-height: 4rem;
+}
+
+[data-theme="dark"] {
+  --bg: #0d1b3e;
+  --card: #182a55;
+  --text: #e8f0ff;
+  --text-soft: #b4c3e2;
+  --accent: #bfd9ff;
+  --on-accent: #0d1b3e;
+  --error: #ffb3bd;
+  --shadow: 0 6px 20px rgb(0 0 0 / 35%);
+}
+
+* { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--header-height);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  line-height: 1.7;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+a { color: var(--accent); }
+h1, h2, h3, p, ul, dl, dd { margin: 0; }
+ul { padding: 0; list-style: none; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+/* 머리 — 한 줄로 늘어놓는 일이라 Flex */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-s);
+  max-width: 70rem;
+  min-height: var(--header-height);
+  margin: 0 auto;
+  padding: var(--space-s) var(--space-m);
+}
+.logo {
+  margin-right: auto;
+  color: var(--text);
+  font-size: 1.2rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+.menu { display: none; width: 100%; }
+.menu.active { display: block; }
+.menu a {
+  display: block;
+  padding: var(--space-s);
+  color: var(--text);
+  text-decoration: none;
+}
+.menu a:hover { color: var(--accent); text-decoration: underline; }
+.menu a.active { color: var(--accent); font-weight: 700; }
+
+/* 연결 전 알림 줄 */
+.connection-note {
+  padding: var(--space-s) var(--space-m);
+  background: var(--accent);
+  color: var(--on-accent);
+  text-align: center;
+}
+
+/* 큰 자리 */
+.hero, .section {
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: var(--space-xl) var(--space-m);
+}
+.section { padding-block: var(--space-l) var(--space-xl); }
+.hero h1 { font-size: 2.4rem; line-height: 1.25; }
+.hero p { margin-top: var(--space-m); color: var(--text-soft); font-size: 1.1rem; }
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-m);
+  margin-bottom: var(--space-l);
+}
+.section-head h1 { font-size: 1.7rem; line-height: 1.4; overflow-wrap: anywhere; }
+
+/* 태블릿부터: 메뉴가 펼쳐지고 ☰는 사라진다 */
+@media (min-width: 768px) {
+  .menu-button { display: none; }
+  .menu { display: flex; gap: var(--space-s); width: auto; }
+  .theme-button { order: 1; }
+  .hero h1 { font-size: 3.5rem; }
+}
+
+/* 데스크톱부터: 숨 쉴 자리를 넓힌다 */
+@media (min-width: 1024px) {
+  .hero { padding-block: 9rem; }
+  .hero h1 { font-size: 4.5rem; }
+}
+
+/* 움직임을 줄여 달라고 설정한 사람에게는 움직이지 않는다 */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
