@@ -79,7 +79,7 @@
 
 /* 폼 · 거르기 */
 .form-layout { display: grid; gap: var(--space-l); }
-.form-layout > * { min-width: 0; }
+.form-layout > * { min-width: 0; align-self: start; }
 .form-layout h2 { margin-bottom: var(--space-m); font-size: 1.2rem; }
 .route-form { display: grid; }
 .field label { font-weight: 700; }
