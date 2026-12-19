@@ -1,5 +1,6 @@
 -- 루트 표와 접근 규칙. Supabase의 SQL Editor에 통째로 붙여 한 번 실행한다.
--- 글은 누구나 읽고, 고치고 지우는 것은 쓴 사람만 한다.
+-- 읽기는 누구나, 쓰기는 로그인한 사람만, 고치기와 지우기는 쓴 사람만 한다.
+-- owner에는 뜻 없는 번호만 있다. 이메일은 auth.users에 있고, 브라우저는 그 표를 읽을 수 없다.
 
 create table public.routes (
   id           bigint generated always as identity primary key,
@@ -38,15 +39,19 @@ grant update (title, job, daily_hours, target_level, plan) on public.routes to a
 grant delete on public.routes to authenticated;
 
 -- 2) 어느 줄에 할 수 있는지 좁힌다.
+-- 익명 로그인을 켜면 익명 번호도 authenticated가 된다. 켜더라도 쓰지 못하게 is_anonymous를 같이 본다.
 alter table public.routes enable row level security;
 
 create policy "누구나 읽는다" on public.routes
   for select to anon, authenticated
   using (true);
 
-create policy "자기 이름으로만 쓴다" on public.routes
+create policy "로그인한 사람이 자기 이름으로만 쓴다" on public.routes
   for insert to authenticated
-  with check (owner = (select auth.uid()));
+  with check (
+    owner = (select auth.uid())
+    and (select (auth.jwt() ->> 'is_anonymous')::boolean) is false
+  );
 
 create policy "쓴 사람만 고친다" on public.routes
   for update to authenticated
